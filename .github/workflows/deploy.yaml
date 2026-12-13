@@ -4,13 +4,34 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
   packages: write
 
 jobs:
+  # The image is built and deployed only when the type check and the build are
+  # green (`npm run build` = astro check && astro build, the same as in the Dockerfile).
+  check:
+    runs-on: [self-hosted, linux, x64, dedi]
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Type check and build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
   build-and-deploy:
+    needs: check
     runs-on: [self-hosted, linux, x64, dedi]
     environment:
       name: prod
